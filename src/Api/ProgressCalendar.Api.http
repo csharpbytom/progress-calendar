@@ -1,0 +1,6 @@
+@ProgressCalendar.Api_HostAddress = http://localhost:5206
+
+GET {{ProgressCalendar.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
