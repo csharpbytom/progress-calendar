@@ -1,23 +1,45 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql.EntityFrameworkCore.PostgreSQL;
+using ProgressCalendar.Infrastructure;
+using Serilog;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Serilog – logování do konzole
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateLogger();
 
+builder.Host.UseSerilog();
+
+// Connection string z konfigurace (appsettings)
+var cs = builder.Configuration.GetConnectionString("Default")
+         ?? "Host=localhost;Port=5432;Username=app;Password=app;Database=progress_calendar";
+
+// Registrace AppDbContextu do DI + PostgreSQL provider
+builder.Services.AddDbContext<AppDbContext>(opt =>
+    opt.UseNpgsql(cs));
+
+// Controllers + Swagger
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
+// Sestavení aplikace
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Swagger jen v development režimu
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
-
 app.MapControllers();
+
+// Jednoduchý health-check endpoint
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.Run();
